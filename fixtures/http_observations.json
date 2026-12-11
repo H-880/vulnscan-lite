@@ -1,0 +1,30 @@
+[
+  {
+    "id": "h1",
+    "url": "https://secure.example.test",
+    "status": 200,
+    "headers": {
+      "Content-Security-Policy": "default-src 'self'",
+      "Strict-Transport-Security": "max-age=31536000",
+      "X-Frame-Options": "DENY"
+    },
+    "tls": {
+      "verified": true,
+      "expires_at": "2027-01-01T00:00:00Z"
+    }
+  },
+  {
+    "id": "h2",
+    "url": "http://demo.example.test",
+    "status": 200,
+    "headers": {
+      "Server": "ExampleServer/1.0"
+    },
+    "tls": null
+  },
+  {
+    "id": "h3",
+    "url": "https://unknown.example.test",
+    "fetch_error": "timeout"
+  }
+]

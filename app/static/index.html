@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VulnScan Lite</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="banner" role="alert"><strong>Only scan websites you own. This tool performs passive analysis only.</strong></div>
+<main>
+  <h1>VulnScan Lite</h1>
+  <section id="auth" class="card">
+    <h2>Sign in</h2>
+    <input id="user" placeholder="username" autocomplete="username">
+    <input id="pass" type="password" placeholder="password (8+ chars)" autocomplete="current-password">
+    <button id="login">Log in</button> <button id="register" class="secondary">Register</button>
+    <p id="auth-msg" class="msg"></p>
+  </section>
+  <section id="app" class="card hidden">
+    <p>Signed in as <b id="who"></b> <button id="logout" class="secondary">Log out</button></p>
+    <h2>New scan</h2>
+    <input id="url" placeholder="myblog.com" size="40">
+    <button id="scan">Scan</button>
+    <p id="demo" class="msg"></p>
+    <p id="scan-msg" class="msg" aria-live="polite"></p>
+  </section>
+  <section id="report" class="card hidden">
+    <h2>Health report</h2>
+    <div class="gauge-row">
+      <svg id="gauge" viewBox="0 0 200 120" width="220" role="img" aria-label="Score gauge">
+        <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#ddd" stroke-width="22" pathLength="100"/>
+        <path id="gauge-fill" d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#1a7f37" stroke-width="22" pathLength="100" stroke-dasharray="0 100"/>
+        <text id="gauge-grade" x="100" y="92" text-anchor="middle" font-size="34" font-weight="700">–</text>
+        <text id="gauge-score" x="100" y="115" text-anchor="middle" font-size="13">–</text>
+      </svg>
+      <div id="meta"></div>
+    </div>
+    <p class="msg">Unknown checks are <b>not</b> counted as passes; they lower coverage instead.</p>
+    <table><thead><tr><th>Check</th><th>Status</th><th>Evidence</th></tr></thead><tbody id="findings"></tbody></table>
+    <h3>How to fix</h3><div id="fixes"></div>
+    <button id="pdf">Download PDF</button>
+  </section>
+  <section id="history-card" class="card hidden">
+    <h2>Scan history</h2>
+    <table><thead><tr><th>When (UTC)</th><th>URL</th><th>State</th><th>Score</th><th>Grade</th><th>Coverage</th><th></th></tr></thead>
+    <tbody id="history"></tbody></table>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
