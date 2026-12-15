@@ -22,6 +22,7 @@ def scan_observation(obs, *, now=None, allowed_ports=DEFAULT_PORTS):
     observed_at = T.parse_ts(obs.get("observed_at"))
     reference = observed_at or processed_at  # expiry is judged at observation time if known
 
+    http = None
     if obs.get("fetch_error"):
         err = clip(obs["fetch_error"], 80)
         findings = [finding(c, UNKNOWN, f"Target could not be observed (fetch error: {err}).") for c in CHECK_IDS]
@@ -30,6 +31,9 @@ def scan_observation(obs, *, now=None, allowed_ports=DEFAULT_PORTS):
             findings = [T.check_verified("https", tls) if f["check_id"] == "tls.verified" else f for f in findings]
     else:
         h = H.normalize_headers(obs.get("headers"))
+        raw = obs.get("headers") if isinstance(obs.get("headers"), dict) else {}
+        http = {"status": obs.get("status") if isinstance(obs.get("status"), int) else None,
+                "headers": [[clip(k, 80), clip(v, 200)] for k, v in list(raw.items())[:40]]}
         tls = obs.get("tls") if isinstance(obs.get("tls"), dict) else None
         body = obs.get("body") if isinstance(obs.get("body"), str) else None
         s = target.scheme
@@ -52,5 +56,6 @@ def scan_observation(obs, *, now=None, allowed_ports=DEFAULT_PORTS):
         "processed_at": _utc(processed_at),  # when this report was computed
         **summary,
         "counts": counts,
+        "http": http,
         "findings": findings,
     }

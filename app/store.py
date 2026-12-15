@@ -29,7 +29,8 @@ def _tok_hash(token):
 
 
 class Store:
-    def __init__(self, path=":memory:"):
+    def __init__(self, path=":memory:", token_ttl=7 * 86400):
+        self.token_ttl = token_ttl
         self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.lock = threading.RLock()
@@ -81,8 +82,14 @@ class Store:
         return token  # only the hash is stored
 
     def user_for_token(self, token):
-        row = self._one("SELECT user_id FROM tokens WHERE token_hash=?", (_tok_hash(token),))
-        return row["user_id"] if row else None
+        row = self._one("SELECT user_id, created_at FROM tokens WHERE token_hash=?", (_tok_hash(token),))
+        if not row:
+            return None
+        age = (datetime.now(timezone.utc) - datetime.fromisoformat(row["created_at"].replace("Z", "+00:00"))).total_seconds()
+        if age > self.token_ttl:  # expired logins are removed and refused
+            self._run("DELETE FROM tokens WHERE token_hash=?", (_tok_hash(token),))
+            return None
+        return row["user_id"]
 
     # ---- scans
     def create_scan(self, owner_id, url):
@@ -92,7 +99,7 @@ class Store:
 
     def get_scan(self, scan_id, owner_id):
         """Ownership enforced in the query itself: other users' ids look like 'not found'."""
-        return self._one("SELECT * FROM scans WHERE id=? AND owner_id=?", (scan_id, owner_id))
+        return self._one("SELECT rowid AS rid, * FROM scans WHERE id=? AND owner_id=?", (scan_id, owner_id))
 
     def get_scan_internal(self, scan_id):
         return self._one("SELECT * FROM scans WHERE id=?", (scan_id,))
@@ -122,6 +129,11 @@ class Store:
     def history(self, owner_id, limit=100):
         return self._all("SELECT id,url,state,created_at,score,grade,coverage,scheme_version FROM scans "
                          "WHERE owner_id=? ORDER BY created_at DESC, rowid DESC LIMIT ?", (owner_id, limit))
+
+    def previous_completed(self, owner_id, url, rid):
+        """Newest completed scan of the same URL by the same owner that was created before `rid`."""
+        return self._one("SELECT report FROM scans WHERE owner_id=? AND url=? AND state='completed' AND rowid<? "
+                         "ORDER BY rowid DESC LIMIT 1", (owner_id, url, rid))
 
     def delete_scan(self, scan_id, owner_id):
         return self._run("DELETE FROM scans WHERE id=? AND owner_id=?", (scan_id, owner_id)).rowcount == 1

@@ -6,8 +6,10 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from flask import Flask, Response, g, jsonify, request, send_from_directory
+from scanner.configgen import build_config
 from scanner import scan_observation, URLRejected, validate_url
 from scanner.fetcher import fetch
+from .compare import compare
 from .jobs import JobRunner, ScanFailure
 from .pdfreport import DISCLAIMER, build_pdf
 from .ratelimit import RateLimiter
@@ -29,6 +31,7 @@ class Config:
     scan_window: float = 60.0
     auth_limit: int = 10                          # register/login attempts per IP per window
     start_workers: bool = True
+    token_ttl_days: float = 7                     # logins expire after this many days
     fetch_kwargs: dict = field(default_factory=dict)  # tests may inject resolver/ip_policy
 
     @classmethod
@@ -69,7 +72,7 @@ def create_app(cfg=None):
     cfg = cfg or Config()
     app = Flask(__name__, static_folder=None)
     app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
-    store = Store(cfg.db_path)
+    store = Store(cfg.db_path, int(cfg.token_ttl_days * 86400))
     store.fail_stale_running()
     runner = JobRunner(store, build_scan_fn(cfg), workers=cfg.workers)
     if cfg.start_workers:
@@ -189,7 +192,9 @@ def create_app(cfg=None):
         if row["state"] != "completed":
             return err(f"scan is {row['state']}", 409)
         import json
-        return jsonify(id=row["id"], report=json.loads(row["report"]))
+        report = json.loads(row["report"])
+        prev = store.previous_completed(g.uid, row["url"], row["rid"])
+        return jsonify(id=row["id"], report=report, comparison=compare(json.loads(prev["report"]), report) if prev else None)
 
     @app.get("/api/scan/<scan_id>/pdf")
     @auth
@@ -202,6 +207,20 @@ def create_app(cfg=None):
         import json
         return Response(build_pdf(json.loads(row["report"]), scan_id), mimetype="application/pdf",
                         headers={"Content-Disposition": 'attachment; filename="vulnscan-report.pdf"'})
+
+    @app.get("/api/scan/<scan_id>/config")
+    @auth
+    def config_snippet(scan_id):
+        server = request.args.get("server", "nginx")
+        if server not in ("nginx", "apache", "express", "prompt"):
+            return err("server must be nginx, apache, express or prompt", 400)
+        row = owned(scan_id)
+        if not row:
+            return err("not found", 404)
+        if row["state"] != "completed":
+            return err(f"scan is {row['state']}", 409)
+        import json
+        return jsonify(server=server, config=build_config(json.loads(row["report"]), server))
 
     @app.delete("/api/scan/<scan_id>")
     @auth

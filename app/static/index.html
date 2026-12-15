@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f6e8c">
+<meta name="theme-color" content="#0a0d12">
 <title>VulnScan Lite</title>
 <link rel="stylesheet" href="/static/style.css">
 </head>
@@ -29,9 +29,19 @@
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <div id="busy" class="busy" hidden><div class="spin"></div><p id="busy-text">Starting scan…</p></div>
 
-<main class="app">
-  <button id="theme" class="theme" type="button" aria-label="Turn dark mode on" aria-pressed="false"><svg class="ic"><use id="theme-use" href="#i-moon"/></svg></button>
+<header class="topbar">
+  <div class="brand"><i class="dot"></i><b>VulnScan Lite</b><span class="tag">teaching-v1</span></div>
+  <div id="urlbox" class="urlbox" hidden>
+    <input id="url" placeholder="myblog.com" inputmode="url" autocapitalize="off" aria-label="Website address">
+    <button id="scan" class="outline">Scan ↵</button>
+  </div>
+  <nav id="nav" class="nav" hidden>
+    <button data-tab="scan" class="on">Home</button><button data-tab="history">Scan History</button><button data-tab="account">Account</button>
+  </nav>
+  <button id="theme" class="theme" type="button" aria-label="Turn dark mode off" aria-pressed="true"><svg class="ic"><use id="theme-use" href="#i-sun"/></svg></button>
+</header>
 
+<main class="app">
   <section id="s-auth" class="screen auth">
     <div class="logo"><svg class="ic big"><use href="#i-shield"/></svg></div>
     <h1>VulnScan Lite</h1>
@@ -46,46 +56,54 @@
 
   <section id="s-scan" class="screen" hidden>
     <h2 class="title">Scan a website</h2>
-    <p class="sub">Enter a site you own. We only look, we never attack.</p>
-    <div class="search"><svg class="ic"><use href="#i-scan"/></svg><input id="url" placeholder="myblog.com" inputmode="url" autocapitalize="off" aria-label="Website address"></div>
+    <p class="sub">Type a site you own in the box at the top and press Scan. We only look, we never attack.</p>
     <p id="scan-msg" class="err" role="alert"></p>
-    <button id="scan" class="primary wide">Scan website</button>
     <h3 class="group">Try a demo site</h3><div id="demo" class="chips"></div>
     <h3 class="group">Recent scans</h3><div id="recent" class="list"></div>
   </section>
 
-  <section id="s-history" class="screen" hidden>
-    <h2 class="title">History</h2>
-    <div id="history" class="list"></div>
-  </section>
+  <section id="s-history" class="screen" hidden><h2 class="title">Scan history</h2><div id="history" class="list"></div></section>
 
   <section id="s-account" class="screen" hidden>
     <h2 class="title">Account</h2>
     <div class="profile"><div id="avatar" class="avatar"></div><div><b id="who"></b><div class="sub">Signed in</div></div></div>
-    <div class="setrow"><span><b>Dark mode</b><small>Easier on the eyes at night</small></span><button id="dm-switch" class="switch" type="button" role="switch" aria-checked="false" aria-label="Dark mode"></button></div>
-    <div class="about"><h3>What we check</h3>
-      <p>Security headers, HTTPS and certificate health, and what your server reveals about itself. Checks we can't run are marked <b>not tested</b>; they never count as a pass.</p></div>
+    <div class="setrow"><span><b>Dark mode</b><small>Easier on the eyes at night</small></span><button id="dm-switch" class="switch" type="button" role="switch" aria-checked="true" aria-label="Dark mode"></button></div>
+    <div class="about"><h3>What we check</h3><p>Security headers, HTTPS and certificate health, and what your server reveals about itself. Checks we can't run are marked <b>not tested</b>; they never count as a pass.</p></div>
     <button id="logout" class="ghost wide">Log out</button>
   </section>
 
   <section id="s-report" class="screen" hidden>
-    <button id="back" class="back"><svg class="ic"><use href="#i-back"/></svg>Back</button>
-    <div class="hero">
-      <div class="gradebox"><b id="grade">-</b><span id="score"></span></div>
-      <div id="meter" class="meter" role="img" aria-label="Score meter"></div>
-      <h2 id="host" class="host"></h2><p id="verdict" class="verdict"></p><div id="chips" class="chips"></div></div>
-    <div class="cover"><div class="row"><span>Tested</span><b id="cov"></b></div><div class="bar"><i id="covbar"></i></div></div>
-    <div id="groups"></div>
-    <div class="actions"><button id="pdf" class="primary wide"><svg class="ic"><use href="#i-down"/></svg>Download PDF report</button>
-      <button id="again" class="ghost wide">Scan again</button><button id="del" class="link">Delete this scan</button></div>
+    <div class="dash">
+      <div class="panel">
+        <h3 class="ph"><i id="pdot" class="dot"></i>Security Posture</h3>
+        <div id="grade" class="grade">-</div>
+        <div class="big" id="score"></div>
+        <div class="mut" id="passed-line"></div>
+        <div id="stack" class="stack" role="img" aria-label="Passed, failed and untested checks"></div>
+        <div class="legend"><span id="lg-pass" class="lp"></span><span id="lg-fail" class="lf"></span><span id="lg-unk" class="lu"></span></div>
+        <p id="verdict" class="verdict"></p>
+        <div class="mut small" id="host"></div><div class="mut small" id="meta"></div>
+      </div>
+      <div class="panel"><h3 class="ph">Security Check Matrix <span class="mut">• Click to filter</span></h3><div id="matrix" class="matrix"></div></div>
+    </div>
+    <div class="dash2">
+      <div class="panel"><h3 id="evi-title" class="ph">Annotated HTTP Response Evidence</h3><div id="evi" class="evi"></div><p id="evi-note" class="note"></p></div>
+      <div class="panel"><h3 class="ph">Remediation &amp; Instant Fixes</h3>
+        <div id="rtabs" class="rtabs"><button data-srv="nginx" class="on">Nginx</button><button data-srv="express">Express</button><button data-srv="apache">Apache</button><button data-srv="prompt">AI IDE Prompt</button></div>
+        <pre id="cfg-text" class="cfg"></pre>
+        <div class="btnrow"><button id="cfg-copy" class="outline">Copy code snippet</button></div>
+      </div>
+    </div>
+    <div id="compare" class="cover" hidden></div>
+    <div id="trend" class="cover" hidden></div>
+    <div id="fixlist" class="cover" hidden><div class="row"><h4>Fix checklist</h4><b id="fixcount"></b></div><div class="bar"><i id="fixbar"></i></div><div id="fixitems" class="fixitems"></div></div>
+    <div class="btnrow actions2">
+      <button id="pdf" class="outline"><svg class="ic"><use href="#i-down"/></svg>Download PDF</button>
+      <button id="exp-json" class="outline">Export JSON</button><button id="exp-csv" class="outline">Export CSV</button>
+      <button id="again" class="outline">Scan again</button><button id="del" class="link">Delete this scan</button>
+    </div>
   </section>
 </main>
-
-<nav id="tabs" class="tabs" hidden>
-  <button data-tab="scan" class="on"><svg class="ic"><use href="#i-scan"/></svg>Scan</button>
-  <button data-tab="history"><svg class="ic"><use href="#i-clock"/></svg>History</button>
-  <button data-tab="account"><svg class="ic"><use href="#i-user"/></svg>Account</button>
-</nav>
 <script src="/static/app.js"></script>
 </body>
 </html>
