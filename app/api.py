@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from flask import Flask, Response, g, jsonify, request, send_from_directory
 from scanner.configgen import build_config
+from scanner.fixtures import stamp
 from scanner import scan_observation, URLRejected, validate_url
 from scanner.fetcher import fetch
 from .compare import compare
@@ -31,6 +32,7 @@ class Config:
     scan_window: float = 60.0
     auth_limit: int = 10                          # register/login attempts per IP per window
     start_workers: bool = True
+    inline_jobs: bool = False                     # run scans inside the request instead of a background thread
     token_ttl_days: float = 7                     # logins expire after this many days
     fetch_kwargs: dict = field(default_factory=dict)  # tests may inject resolver/ip_policy
 
@@ -38,7 +40,8 @@ class Config:
     def from_env(cls):
         hosts = frozenset(h.strip().lower() for h in os.environ.get("VULNSCAN_ALLOWED_HOSTS", "").split(",") if h.strip())
         return cls(db_path=os.environ.get("VULNSCAN_DB", "vulnscan.db"),
-                   live_enabled=os.environ.get("VULNSCAN_ALLOW_LIVE") == "1", allowed_hosts=hosts)
+                   live_enabled=os.environ.get("VULNSCAN_ALLOW_LIVE") == "1", allowed_hosts=hosts,
+                   inline_jobs=os.environ.get("VULNSCAN_INLINE") == "1")
 
 
 def _key(url):
@@ -52,7 +55,7 @@ def build_scan_fn(cfg):
     p = ROOT / cfg.fixtures
     if p.exists():
         for o in json.loads(p.read_text(encoding="utf-8")):
-            fixtures[_key(o["url"])] = o
+            fixtures[_key(o["url"])] = stamp(o)
 
     def scan(url):
         if cfg.live_enabled:
@@ -74,8 +77,8 @@ def create_app(cfg=None):
     app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
     store = Store(cfg.db_path, int(cfg.token_ttl_days * 86400))
     store.fail_stale_running()
-    runner = JobRunner(store, build_scan_fn(cfg), workers=cfg.workers)
-    if cfg.start_workers:
+    runner = JobRunner(store, build_scan_fn(cfg), workers=cfg.workers, inline=cfg.inline_jobs)
+    if cfg.start_workers and not cfg.inline_jobs:
         runner.start()
     app.store, app.runner = store, runner
     scan_rl, auth_rl = RateLimiter(cfg.scan_limit, cfg.scan_window), RateLimiter(cfg.auth_limit, cfg.scan_window)
@@ -168,7 +171,8 @@ def create_app(cfg=None):
         except queue.Full:
             store.fail(sid, "queued", "server busy")
             return err("server busy; try again later", 503)
-        return jsonify(id=sid, state="queued"), 202
+        state = store.get_scan(sid, g.uid)["state"] if cfg.inline_jobs else "queued"
+        return jsonify(id=sid, state=state), 202
 
     def owned(scan_id):
         row = store.get_scan(scan_id, g.uid)

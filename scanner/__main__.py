@@ -25,7 +25,8 @@ def main(argv=None):
             obs = next((o for o in load_fixture("fixtures/http_observations.json") if o["id"] == a.fixture), None)
             if obs is None:
                 ap.error(f"no fixture with id {a.fixture!r}")
-            result = scan_to_json(observation=obs)
+            from .fixtures import stamp
+            result = scan_to_json(observation=stamp(obs))
         elif a.file:
             result = scan_to_json(observation=json.load(open(a.file, encoding="utf-8")))
         else:

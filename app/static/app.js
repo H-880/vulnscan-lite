@@ -75,10 +75,12 @@ async function runScan() {
   const busy = $("#busy"), txt = $("#busy-text"); busy.hidden = false; txt.textContent = "Starting scan…";
   try {
     const { id } = await ok(await api("/api/scan", { method: "POST", json: { url } }));
+    const t0 = Date.now();
     for (let i = 0; ; i++) {
       const st = await ok(await api("/api/scan/" + id + "/status"));
       if (st.state === "completed") break;
       if (st.state === "failed") throw new Error(st.error || "The scan failed.");
+      if (Date.now() - t0 > 45000) throw new Error("The scan is taking too long. If this is the free hosting plan it may be waking up: wait a minute and try again.");
       txt.textContent = st.state === "queued" ? "Waiting in line…" : "Checking headers, certificate and server details…";
       await sleep(i === 0 ? 500 : 2000);
     }

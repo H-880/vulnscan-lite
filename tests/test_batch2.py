@@ -1,6 +1,7 @@
 import unittest
 from app.api import create_app, Config
 from scanner import scan_observation
+from scanner.fixtures import stamp
 from scanner.configgen import build_config
 from starter.core import load_fixture
 
@@ -23,7 +24,7 @@ class ConfigGen(unittest.TestCase):
         self.assertNotIn("add_header", c)
 
     def test_passing_and_unknown_checks_not_included(self):
-        good = scan_observation(load_fixture("fixtures/http_observations.json")[0])
+        good = scan_observation(stamp(load_fixture("fixtures/http_observations.json")[0]))
         self.assertIn("Nothing to fix", build_config(good, "nginx"))
         timeout = scan_observation(load_fixture("fixtures/http_observations.json")[2])
         self.assertIn("Nothing to fix", build_config(timeout, "apache"))   # unknown is never turned into a "fix"

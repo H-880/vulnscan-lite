@@ -1,6 +1,7 @@
 import unittest
 from app.api import create_app, Config
 from scanner import scan_observation
+from scanner.fixtures import stamp
 from scanner.configgen import build_config
 from starter.core import load_fixture
 
@@ -24,7 +25,7 @@ class Backend(unittest.TestCase):
         e = build_config(rep(), "express")
         for want in ("helmet", "contentSecurityPolicy", 'app.disable("x-powered-by")', "res.redirect(301"):
             self.assertIn(want, e)
-        self.assertIn("Nothing to fix", build_config(scan_observation(load_fixture("fixtures/http_observations.json")[0]), "express"))
+        self.assertIn("Nothing to fix", build_config(scan_observation(stamp(load_fixture("fixtures/http_observations.json")[0])), "express"))
         p = build_config(rep(), "prompt")
         self.assertIn("Content Security Policy", p); self.assertIn("demo.example.test", p)
 

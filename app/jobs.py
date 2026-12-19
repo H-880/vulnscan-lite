@@ -14,8 +14,8 @@ class ScanFailure(Exception):
 
 
 class JobRunner:
-    def __init__(self, store, scan_fn, workers=2, max_attempts=2, retry_delay=0.5):
-        self.store, self.scan_fn = store, scan_fn
+    def __init__(self, store, scan_fn, workers=2, max_attempts=2, retry_delay=0.5, inline=False):
+        self.store, self.scan_fn, self.inline = store, scan_fn, inline
         self.max_attempts, self.retry_delay = max_attempts, retry_delay
         self.q = queue.Queue(maxsize=100)  # bounded: submit() raises queue.Full when saturated
         self.threads = [threading.Thread(target=self._loop, daemon=True, name=f"scan-worker-{i}") for i in range(workers)]
@@ -28,6 +28,16 @@ class JobRunner:
                 t.start()
 
     def submit(self, scan_id):
+        if self.inline:                      # no background thread needed: do the work right now
+            for _ in range(self.max_attempts + 1):
+                try:
+                    self._run_one(scan_id)
+                except Exception:
+                    log.exception("inline job error job=%s", scan_id)
+                    return
+                if self.store.get_scan_internal(scan_id)["state"] != "queued":   # queued again = retry requested
+                    return
+            return
         self.q.put_nowait(scan_id)
 
     def wait_idle(self, timeout=10.0):
@@ -60,7 +70,8 @@ class JobRunner:
             if row["attempts"] < self.max_attempts:  # bounded retry
                 time.sleep(self.retry_delay)
                 self.store.transition(scan_id, "running", "queued")
-                self.q.put_nowait(scan_id)
+                if not self.inline:
+                    self.q.put_nowait(scan_id)
             else:
                 self.store.fail(scan_id, "running", "internal error while scanning")
             return
