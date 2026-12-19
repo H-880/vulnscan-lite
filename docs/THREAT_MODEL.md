@@ -32,7 +32,7 @@ There is no automatic retention job (to do for a real deployment, e.g. purge sca
 * No password reset or change page; no proof-of-ownership check for self-service live scans (allowed hosts are set by the operator).
 * The rate limiter and job queue are in memory, so they work for a single process only.
 * On Render's free plan the service sleeps when idle and **all data resets on restart**.
-* Live mode was tested only against a local test server, never real internet sites.
+* Live mode was tested with local HTTP and HTTPS test servers and one ordinary request to a public HTTPS site, not across many real sites.
 * A failed certificate check gives no header data, so the other checks show `unknown`.
 * The cipher check reflects only the negotiated suite, not a full enumeration.
 * Not checked yet: CORS, cookie flags, exposed paths, SPF/DMARC (they would change the scoring).

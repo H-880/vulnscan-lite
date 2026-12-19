@@ -9,7 +9,7 @@
 | - Scoring and tips | `scoring.py`, `remediation.py` | Scheme `teaching-v1`; "how to fix" text per check. |
 | - Engine | `engine.py` | Observation in, report out. The report keeps a capped, sanitised copy of the response headers for the evidence panel. |
 | - Config generator | `configgen.py` | Nginx, Apache, Express (Helmet) settings and an AI-assistant prompt from the failed checks only. |
-| - Live fetcher | `fetcher.py` | Optional passive GET with DNS pinning, per-hop validation and size/time/redirect caps. Off by default. |
+| - Live fetcher | `fetcher.py` | Optional passive GET with DNS pinning, per-hop validation and size/time/redirect caps. Off by default; when on, only allowlisted hosts are fetched and the demo sites still use recorded data. |
 | - CLI | `week1.py`, `__main__.py` | `fetch_headers`, `check_ssl`, `parse_html`; `python -m scanner` prints JSON. |
 | Web API | `app/api.py` | Endpoints, authentication, rate limits, security headers. |
 | Job runner | `app/jobs.py` | Worker threads and a bounded queue; bounded retries. An inline mode (used by `wsgi.py` in production) runs the scan inside the request. |

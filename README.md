@@ -16,7 +16,7 @@ separately), per-check evidence, ready-to-paste fixes, a PDF report and a scan h
 ## Quick start (Python 3.10+)
 ```bash
 pip install flask reportlab
-python -m unittest discover -s tests -t . -v     # 78 tests, no network needed
+python -m unittest discover -s tests -t . -v     # 88 tests, no network needed
 python -m app.api                                # http://127.0.0.1:5000
 python -m scanner --fixture h1                   # Week 1: scanner core as JSON
 ```
@@ -36,8 +36,11 @@ Sign up, then scan one of the offline demo sites (`https://secure.example.test`,
 Auth: `Authorization: Bearer <token>`.
 
 ## Modes
-* **Offline (default):** scans use recorded observations in `fixtures/http_observations.json`; nothing touches the network.
-* **Live (opt-in):** `VULNSCAN_ALLOW_LIVE=1 VULNSCAN_ALLOWED_HOSTS=myblog.com python -m app.api`. Only allowlisted hosts can be scanned.
+* **Demo (default):** the three recorded demo sites (`fixtures/http_observations.json`) are scanned without touching the network.
+* **Live (opt-in):** your own sites are fetched for real, passively (GET only). Set two environment variables, for example on Render under *Environment*:
+  `VULNSCAN_ALLOW_LIVE=1` and `VULNSCAN_ALLOWED_HOSTS=myblog.com,www.myblog.com` (comma-separated hosts you own, without `https://`).
+  Locally: `VULNSCAN_ALLOW_LIVE=1 VULNSCAN_ALLOWED_HOSTS=myblog.com python -m app.api`.
+  Only listed hosts can be scanned live; the demo sites keep working; every redirect hop must also be on the list (add the `www` host too).
 
 ## Deviations from the brief
 * Frontend is plain JavaScript (no React build step); the API is unchanged if you port it.

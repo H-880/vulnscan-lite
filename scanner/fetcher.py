@@ -10,6 +10,7 @@ Safety controls:
 Returns an *observation* dict in the same format as fixtures/http_observations.json.
 """
 import http.client
+import logging
 import socket
 import ssl
 import time
@@ -42,6 +43,7 @@ class PinnedHTTPS(_Pinned, http.client.HTTPSConnection):
     def connect(self):
         raw = self._open()
         self.sock = self._context.wrap_socket(raw, server_hostname=self.host)  # verifies chain + hostname
+        self.tls_info = _tls_info(self.sock)  # read now: http.client closes the socket after a 'Connection: close' reply
 
 
 def _tls_info(sock):
@@ -81,7 +83,7 @@ def fetch(url, *, resolver=default_resolver, ip_policy=is_public_ip, allowed_por
                                                           "Accept": "text/html,*/*;q=0.5", "Connection": "close"})
                 resp = conn.getresponse()
                 if target.scheme == "https":
-                    obs["tls"] = _tls_info(conn.sock)
+                    obs["tls"] = conn.tls_info
                 headers = {}
                 for k, v in resp.getheaders():
                     k = k.lower()
@@ -123,5 +125,8 @@ def fetch(url, *, resolver=default_resolver, ip_policy=is_public_ip, allowed_por
     except (socket.timeout, TimeoutError):
         obs["fetch_error"] = "timeout"
     except (OSError, http.client.HTTPException):
+        obs["fetch_error"] = "connection_error"
+    except Exception:  # a strange server must never crash a scan: report "could not observe" instead
+        logging.getLogger("vulnscan.fetch").exception("unexpected fetch failure")
         obs["fetch_error"] = "connection_error"
     return obs

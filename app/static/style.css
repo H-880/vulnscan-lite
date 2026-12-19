@@ -99,3 +99,4 @@ input::placeholder{color:var(--mut)}input:focus{border-color:var(--ac)}
 white-space:pre-wrap;word-break:break-word;margin:0 0 14px;max-height:340px;overflow:auto}
 .btnrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.actions2{margin-top:22px}.cover{margin:20px 0}.note{color:var(--mut);font-size:.88rem;margin:12px 0 0;word-break:break-word}
 .verdict{font:700 1.15rem/1.3 Georgia,serif;margin:14px 0 8px}.notice{font-size:.8rem}
+.chips button.live{border-color:var(--ac);color:var(--ac)}

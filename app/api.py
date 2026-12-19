@@ -49,21 +49,33 @@ def _key(url):
     return t.url.rstrip("/")
 
 
-def build_scan_fn(cfg):
+def load_fixtures(cfg):
     import json
     fixtures = {}
     p = ROOT / cfg.fixtures
     if p.exists():
         for o in json.loads(p.read_text(encoding="utf-8")):
             fixtures[_key(o["url"])] = stamp(o)
+    return fixtures
+
+
+def build_scan_fn(cfg):
+    """Live fetch for hosts on the authorised list (when live mode is on); recorded demo observations otherwise."""
+    fixtures = load_fixtures(cfg)
 
     def scan(url):
-        if cfg.live_enabled:
+        try:
+            host, recorded = validate_url(url, resolve=False).host, fixtures.get(_key(url))
+        except URLRejected as e:
+            raise ScanFailure(f"Target rejected: {e}")
+        if cfg.live_enabled and host in cfg.allowed_hosts:
             obs = fetch(url, allowed_hosts=cfg.allowed_hosts, **cfg.fetch_kwargs)
+        elif recorded is not None:
+            obs = recorded
+        elif cfg.live_enabled:
+            raise ScanFailure("This site is not on the authorised list, so it cannot be scanned.")
         else:
-            obs = fixtures.get(_key(url))
-            if obs is None:
-                raise ScanFailure("Live scanning is disabled; no recorded observation exists for this URL.")
+            raise ScanFailure("Live scanning is disabled; no recorded observation exists for this URL.")
         try:
             return scan_observation(obs)
         except (ValueError, URLRejected) as e:
@@ -77,6 +89,7 @@ def create_app(cfg=None):
     app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
     store = Store(cfg.db_path, int(cfg.token_ttl_days * 86400))
     store.fail_stale_running()
+    demo_keys = set(load_fixtures(cfg))
     runner = JobRunner(store, build_scan_fn(cfg), workers=cfg.workers, inline=cfg.inline_jobs)
     if cfg.start_workers and not cfg.inline_jobs:
         runner.start()
@@ -128,8 +141,8 @@ def create_app(cfg=None):
 
     @app.get("/api/config")
     def config():
-        return jsonify(live_enabled=cfg.live_enabled, disclaimer=DISCLAIMER,
-                       demo_targets=[] if cfg.live_enabled else sorted(_demo_targets(cfg)))
+        return jsonify(live_enabled=cfg.live_enabled, disclaimer=DISCLAIMER, demo_targets=sorted(_demo_targets(cfg)),
+                       live_hosts=sorted(cfg.allowed_hosts) if cfg.live_enabled else [])
 
     @app.post("/api/register")
     def register():
@@ -161,7 +174,7 @@ def create_app(cfg=None):
         body = request.get_json(silent=True) or {}
         try:
             target = validate_url(body.get("url"), resolve=False)
-            if cfg.live_enabled and target.host not in cfg.allowed_hosts:
+            if cfg.live_enabled and target.host not in cfg.allowed_hosts and _key(target.url) not in demo_keys:
                 return err("host is not on the authorised target list", 403)
         except URLRejected as e:
             return err(f"URL rejected: {e}", 400)

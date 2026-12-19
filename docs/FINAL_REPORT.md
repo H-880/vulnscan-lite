@@ -13,7 +13,7 @@ comparison against the previous scan. It performs passive analysis only (GET req
 | Source code | `scanner/`, `app/`, `starter/` |
 | Reproducible setup | `README.md` |
 | Working local demo | section 4 |
-| Tests | `tests/` - 78 passing (`docs/TEST_REPORT.md`) |
+| Tests | `tests/` - 88 passing (`docs/TEST_REPORT.md`) |
 | Architecture | `docs/ARCHITECTURE.md` |
 | Threat model | `docs/THREAT_MODEL.md` |
 | Scanning logic | `docs/SCANNING_LOGIC.md` |
@@ -36,7 +36,7 @@ comparison against the previous scan. It performs passive analysis only (GET req
 6. Remediation tabs (Nginx / Express / Apache / AI IDE Prompt) and the fix checklist.
 7. "Since your last scan" comparison and score trend.
 8. PDF report, scan history, dark and light themes.
-9. Test run: `Ran 78 tests ... OK`.
+9. Test run: `Ran 88 tests ... OK`.
 10. The live site address bar showing a finished scan.
 
 ## 5. Key design decisions
@@ -49,7 +49,7 @@ comparison against the previous scan. It performs passive analysis only (GET req
 
 ## 6. Remaining limitations
 * Job queue is in-process (background threads locally, inline in production); Redis/RQ adapter not tested. Frontend is not React.
-* Live scanning tested only against a local test server, not real internet sites.
+* Live scanning was tested with local HTTP and HTTPS test servers and one ordinary request to a public HTTPS site, not across many real sites.
 * Render free plan: the service sleeps when idle and accounts and history reset on restart.
 * No password reset; no proof-of-ownership check for self-service live scans; rate limiting is in memory.
 * Not yet checked: CORS, cookie flags, exposed paths, SPF/DMARC.

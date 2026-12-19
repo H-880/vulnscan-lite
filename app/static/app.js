@@ -219,5 +219,6 @@ async function loadHistory() {
 }
 fetch("/api/config").then((r) => r.json()).then((c) => {
   for (const u of c.demo_targets || []) { const b = el("button", null, host(u)); b.onclick = () => { $("#url").value = u; $("#url").focus(); }; $("#demo").append(b); }
+  for (const h of c.live_hosts || []) { const b = el("button", "live", h); b.title = "Live scan of your own site"; b.onclick = () => { $("#url").value = "https://" + h; $("#url").focus(); }; $("#demo").append(b); }
 });
 if (token) signedIn(); else go("auth");

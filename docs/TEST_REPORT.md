@@ -1,6 +1,6 @@
 # Test report
 
-Run: `python -m unittest discover -s tests -t . -v` -> **Ran 78 tests, OK** (Python 3.12, no network).
+Run: `python -m unittest discover -s tests -t . -v` -> **Ran 88 tests, OK** (Python 3.12, no network).
 
 ## Acceptance scenarios (ACCEPTANCE.md)
 | # | Input | Expected | Actual | Evidence |
@@ -25,10 +25,15 @@ Run: `python -m unittest discover -s tests -t . -v` -> **Ran 78 tests, OK** (Pyt
 * **Demo data that does not age:** recorded observations are judged as of their recording time (`scanner/fixtures.py`). Before this fix the demo certificate
   (valid until 2027-01-01) would have turned into "expiring" and the secure demo site would have dropped from A+ to B+: `DemoDataDoesNotAge`.
 
-## Not tested / limits
-Redis/RQ adapter; scanning real internet sites; load testing; accessibility audit.
+* **Live HTTPS bug found and fixed before going live:** a real HTTPS scan crashed because the certificate was read after the server had closed the connection.
+  It is now read during the handshake. Regression tests use a real local HTTPS server with a test certificate (`test_https_live.py`).
+* **Live and demo modes together:** authorised hosts are fetched live, the three demo sites keep using recorded data, other hosts are refused (`test_live_hybrid.py`).
+* A manual check of the live path against one public HTTPS site returned all 9 checks (100% coverage, TLS 1.3, certificate expiry read).
 
-## All 78 tests
+## Not tested / limits
+Redis/RQ adapter; scanning many different real sites; load testing; accessibility audit.
+
+## All 88 tests
 ```
 test_auth_required_and_validation  [test_api.Api]
 test_end_to_end_and_states  [test_api.Api]
@@ -89,6 +94,9 @@ test_timeout_flows_to_unknown_report  [test_fetcher.Fetcher]
 test_timeout_reports_timeout  [test_fetcher.Fetcher]
 test_fixture_is_available  [test_fixture_loading.FixtureTests]
 test_path_escape_rejected  [test_fixture_loading.FixtureTests]
+test_full_report_from_live_https  [test_https_live.HttpsFetch]
+test_trusted_certificate_is_read_even_when_the_server_closes_the_connection  [test_https_live.HttpsFetch]
+test_untrusted_certificate_is_reported_as_unverified  [test_https_live.HttpsFetch]
 test_explicit_observed_at_is_kept  [test_inline.DemoDataDoesNotAge]
 test_live_style_observation_without_timestamp_is_judged_now  [test_inline.DemoDataDoesNotAge]
 test_recorded_site_is_judged_at_recording_time_not_today  [test_inline.DemoDataDoesNotAge]
@@ -97,6 +105,13 @@ test_inline_failure_is_reported_not_raised  [test_inline.Inline]
 test_inline_retry_is_bounded  [test_inline.Inline]
 test_production_entry_point_runs_scans_inline  [test_inline.Inline]
 test_scan_completes_inside_the_request_without_threads  [test_inline.Inline]
+test_authorised_host_is_fetched_live  [test_live_hybrid.LiveHybrid]
+test_config_lists_demo_and_live_hosts  [test_live_hybrid.LiveHybrid]
+test_demo_mode_unchanged_when_live_is_off  [test_live_hybrid.LiveHybrid]
+test_demo_sites_still_use_recorded_data_in_live_mode  [test_live_hybrid.LiveHybrid]
+test_other_hosts_are_refused  [test_live_hybrid.LiveHybrid]
+test_private_addresses_still_rejected_in_live_mode  [test_live_hybrid.LiveHybrid]
+test_unreachable_authorised_host_reports_unknown_not_pass  [test_live_hybrid.LiveHybrid]
 test_bare_domain_gets_https  [test_urlguard.URLGuard]
 test_dns_all_answers_must_be_public  [test_urlguard.URLGuard]
 test_fixture_url_cases  [test_urlguard.URLGuard]
